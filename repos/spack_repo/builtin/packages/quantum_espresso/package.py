@@ -1,6 +1,8 @@
 # Copyright Spack Project Developers. See COPYRIGHT file for details.
 #
 # SPDX-License-Identifier: (Apache-2.0 OR MIT)
+import os
+
 from spack_repo.builtin.build_systems import cmake, generic
 from spack_repo.builtin.build_systems.cmake import CMakePackage
 from spack_repo.builtin.build_systems.generic import Package
@@ -523,6 +525,8 @@ class GenericBuilder(generic.GenericBuilder):
         # Thus, due to 2. and 3. the F90 variable is not explictly set
         # because it would be mostly pointless and could lead to erroneous
         # behaviour.
+        # An absolute F90 also hides the compiler name from configure's MKL
+        # detection (x_ac_qe_blas.m4), which then falls back to internal BLAS.
         if "+mpi" in spec:
             mpi = spec["mpi"]
             options.append("--enable-parallel=yes")
@@ -531,9 +535,10 @@ class GenericBuilder(generic.GenericBuilder):
         else:
             options.append("--enable-parallel=no")
             options.append("CC={0}".format(env["SPACK_CC"]))
+            # Bare name, so configure doesn't take the first Fortran compiler on PATH.
+            options.append("F90={0}".format(os.path.basename(env["SPACK_FC"])))
 
         options.append("F77={0}".format(env["SPACK_F77"]))
-        options.append("F90={0}".format(env["SPACK_FC"]))
 
         if "+openmp" in spec:
             options.append("--enable-openmp")
